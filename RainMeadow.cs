@@ -3,6 +3,7 @@ using Newtonsoft.Json.Linq;
 using RainMeadow.Game;
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -189,8 +190,6 @@ namespace RainMeadow
                     MeadowProfiler.FullPatch();
                 }
 
-                DeathContextualizer.CreateBindings();
-
                 StartCoroutine(CheckForUpdates());
 
                 List<Assembly> referencingAssembliesWithSelf = Assembly.GetExecutingAssembly()
@@ -250,33 +249,38 @@ namespace RainMeadow
                 }
                 self.Shaders.Add("FlatWaterLightRippleSide", FShader.CreateShader("FlatWaterLight", Shader.Find("Futile/FlatWaterLight"), ["ripple_other_side"]));
 
-                MenuHooks();
-                GameHooks();
-                CreatureHooks();
-                EntityHooks();
-                ShortcutHooks();
-                GameplayHooks();
-                PlayerHooks();
-                CustomizationHooks();
-                MeadowHooks();
-                LoadingHooks();
-                StoryHooks();
-                ArenaHooks();
-                ItemHooks();
-                ObjectHooks();
-                JollyHooks();
-                ExpeditionHooks();
+                using (new HookParallelizer())
+                {
+                    DeathContextualizer.CreateBindings();
 
-                ExtEnumSync.ApplyHooks();
+                    MenuHooks();
+                    GameHooks();
+                    CreatureHooks();
+                    EntityHooks();
+                    ShortcutHooks();
+                    GameplayHooks();
+                    PlayerHooks();
+                    CustomizationHooks();
+                    MeadowHooks();
+                    LoadingHooks();
+                    StoryHooks();
+                    ArenaHooks();
+                    ItemHooks();
+                    ObjectHooks();
+                    JollyHooks();
+                    ExpeditionHooks();
 
-                Moderation.ReloadAll();
+                    ExtEnumSync.ApplyHooks();
+
+                    Moderation.ReloadAll();
+
+                    MeadowMusic.EnableMusic();
+                    PlopMachine = new PlopMachine();
+                    PlopMachine.OnEnable();
+                }
 
                 CosmeticManager.FetchCosmetics();
                 CosmeticManager.ParseAvailableCosmetics();
-
-                MeadowMusic.EnableMusic();
-                this.PlopMachine = new PlopMachine();
-                this.PlopMachine.OnEnable();
 
                 MeadowProgression.LoadProgression();
 
